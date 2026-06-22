@@ -1,0 +1,10 @@
+.gradle/
+.intellijPlatform/
+.idea/
+build/
+
+gradle.properties
+
+*.iml
+*.log
+.DS_Store

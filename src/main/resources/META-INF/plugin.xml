@@ -1,0 +1,95 @@
+<idea-plugin>
+    <id>com.mtl.smartcodepdx</id>
+    <name>smart-code-pdx</name>
+    <vendor>Matianlong</vendor>
+
+    <description>
+        <![CDATA[
+        <p><b>派大星助手</b> 是一个面向日常 Java 开发的 IntelliJ IDEA 辅助插件。</p>
+        <ul>
+            <li>选中代码后右键收藏，并在右侧工具窗口中浏览、复制、删除代码片段。</li>
+            <li>框选 MySQL 建表 SQL 后生成 MyBatis Plus 风格的 Entity、Controller、Service、Mapper 和 XML 代码。</li>
+            <li>变量命名支持中文含义转英文 lowerCamelCase 命名。</li>
+            <li>中英翻译支持腾讯翻译和有道翻译多环境密钥配置，并支持接口失败后自动兜底。</li>
+        </ul>
+        ]]>
+    </description>
+
+    <change-notes>
+        <![CDATA[
+        <ul>
+            <li>初始发布：支持代码收藏夹、SQL 代码生成、变量命名、中英翻译和多环境翻译配置。</li>
+            <li>优化工具窗口为左侧小图标导航和多功能页面结构。</li>
+        </ul>
+        ]]>
+    </change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow
+                id="派大星助手"
+                anchor="right"
+                icon="/icons/bookmark.svg"
+                factoryClass="com.example.codefavorites.CodeFavoritesToolWindowFactory"/>
+        <notificationGroup
+                id="PdxAssistantNotifications"
+                displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <group id="CodeFavorites.EditorPopupGroup" text="派大星助手" popup="true">
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+
+            <action
+                    id="CodeFavorites.AddSelectedCodeAction"
+                    class="com.example.codefavorites.AddSelectedCodeAction"
+                    text="收藏到派大星助手"
+                    description="使用教程：选中一段代码后右键点击“收藏到派大星助手”，再打开右侧“派大星助手”窗口查看、复制或删除收藏。"/>
+
+            <action
+                    id="CodeFavorites.VariableNameAction"
+                    class="com.example.codefavorites.naming.VariableNameAction"
+                    text="变量命名"
+                    description="输入变量中文含义，使用当前翻译环境生成首字母小写的英文变量名，例如：创建时间 -> createTime。"/>
+
+            <group id="CodeFavorites.CodeGenerationGroup" text="代码生成" popup="true">
+                <action
+                        id="CodeFavorites.GenerateAllToFavoritesAction"
+                        class="com.example.codefavorites.codegen.GenerateAllToFavoritesAction"
+                        text="生成全部到收藏夹"
+                        description="基于选中的 CREATE TABLE 建表语句生成全部代码，并置顶到派大星助手收藏夹。"/>
+                <action
+                        id="CodeFavorites.GenerateEntityAction"
+                        class="com.example.codefavorites.codegen.GenerateEntityAction"
+                        text="生成 Entity"
+                        description="基于选中的 CREATE TABLE 建表语句生成 Entity，并复制到粘贴板。"/>
+                <action
+                        id="CodeFavorites.GenerateControllerAction"
+                        class="com.example.codefavorites.codegen.GenerateControllerAction"
+                        text="生成 Controller"
+                        description="基于选中的 CREATE TABLE 建表语句生成 Controller，并复制到粘贴板。"/>
+                <action
+                        id="CodeFavorites.GenerateServiceAction"
+                        class="com.example.codefavorites.codegen.GenerateServiceAction"
+                        text="生成 Service 接口"
+                        description="基于选中的 CREATE TABLE 建表语句生成 Service 接口，并复制到粘贴板。"/>
+                <action
+                        id="CodeFavorites.GenerateServiceImplAction"
+                        class="com.example.codefavorites.codegen.GenerateServiceImplAction"
+                        text="生成 ServiceImpl 实现类"
+                        description="基于选中的 CREATE TABLE 建表语句生成 ServiceImpl 实现类，并复制到粘贴板。"/>
+                <action
+                        id="CodeFavorites.GenerateMapperAction"
+                        class="com.example.codefavorites.codegen.GenerateMapperAction"
+                        text="生成 Mapper 接口"
+                        description="基于选中的 CREATE TABLE 建表语句生成 Mapper 接口，并复制到粘贴板。"/>
+                <action
+                        id="CodeFavorites.GenerateMapperXmlAction"
+                        class="com.example.codefavorites.codegen.GenerateMapperXmlAction"
+                        text="生成 Mapper.xml"
+                        description="基于选中的 CREATE TABLE 建表语句生成 Mapper.xml，并复制到粘贴板。"/>
+            </group>
+        </group>
+    </actions>
+</idea-plugin>

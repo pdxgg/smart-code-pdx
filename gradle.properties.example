@@ -1,0 +1,6 @@
+# Copy this file to gradle.properties and adjust the paths for your machine.
+localIdeaPath=/Applications/IntelliJ IDEA.app
+org.gradle.java.home=/path/to/jdk-21
+
+org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+org.gradle.configuration-cache=true
