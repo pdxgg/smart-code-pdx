@@ -24,6 +24,15 @@
 - `翻译工具`
 - `插件使用教程`
 
+## 使用教程截图：
+![img.png](img.png)
+接着右键触发接口功能：
+![img_2.png](img_2.png)
+之后基于此单表，生成三层架构代码：controller、service、mapper 等代码（Mybatis Plus的结构）
+![img_3.png](img_3.png)
+
+
+
 ## 代码生成规则
 
 - 表名、字段名使用下划线转驼峰，例如 `create_time -> createTime`。

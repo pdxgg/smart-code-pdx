@@ -5,6 +5,7 @@
 
     <description>
         <![CDATA[
+        <p><b>Smart Code PDX</b> is an IntelliJ IDEA productivity plugin for everyday Java development. It helps developers collect code snippets, generate MyBatis Plus style code from MySQL CREATE TABLE SQL, create variable names, and translate between Chinese and English.</p>
         <p><b>派大星助手</b> 是一个面向日常 Java 开发的 IntelliJ IDEA 辅助插件。</p>
         <ul>
             <li>选中代码后右键收藏，并在右侧工具窗口中浏览、复制、删除代码片段。</li>
