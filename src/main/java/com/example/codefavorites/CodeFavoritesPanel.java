@@ -5,10 +5,15 @@ import com.example.codefavorites.naming.TranslationDirection;
 import com.example.codefavorites.naming.TranslationException;
 import com.example.codefavorites.naming.TranslationResult;
 import com.example.codefavorites.naming.TranslationService;
+import com.example.codefavorites.config.ConfigPasswordDialog;
+import com.example.codefavorites.config.ConfigTransferException;
+import com.example.codefavorites.config.ConfigTransferService;
+import com.example.codefavorites.config.ConfigTransferSummary;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.Disposable;
 import com.intellij.openapi.ide.CopyPasteManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.ui.Messages;
 import com.intellij.ui.JBColor;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
@@ -28,6 +33,7 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.Icon;
+import javax.swing.JFileChooser;
 import java.awt.BorderLayout;
 import java.awt.BasicStroke;
 import java.awt.CardLayout;
@@ -44,6 +50,8 @@ import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.datatransfer.StringSelection;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
@@ -51,6 +59,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
     private static final String FAVORITES_CARD = "favorites";
     private static final String GENERATOR_CONFIG_CARD = "generatorConfig";
     private static final String TRANSLATION_CARD = "translation";
+    private static final String CONFIG_TRANSFER_CARD = "configTransfer";
     private static final String TUTORIAL_CARD = "tutorial";
     private static final int NAV_WIDTH = 44;
     private static final int NAV_BUTTON_SIZE = 32;
@@ -67,6 +76,8 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
     private final JTextArea translationSourceArea = new JTextArea();
     private final JTextArea translationTargetArea = new JTextArea();
     private final JLabel translationStatusLabel = new JLabel("输入中文或英文后点击翻译。");
+    private final JLabel configTransferSummaryLabel = new JLabel();
+    private final JLabel configTransferStatusLabel = new JLabel("导出的配置包含翻译密钥，请使用安全密码并妥善保存文件。");
     private JButton translateButton;
     private JButton copyTranslationButton;
     private JButton swapTranslationButton;
@@ -88,6 +99,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         contentPanel.add(createFavoritesPanel(), FAVORITES_CARD);
         contentPanel.add(createGeneratorConfigPanel(), GENERATOR_CONFIG_CARD);
         contentPanel.add(createTranslationPanel(), TRANSLATION_CARD);
+        contentPanel.add(createConfigTransferPanel(), CONFIG_TRANSFER_CARD);
         contentPanel.add(createTutorialPanel(), TUTORIAL_CARD);
         add(contentPanel, BorderLayout.CENTER);
 
@@ -106,6 +118,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         JToggleButton favoritesButton = createNavButton("代码收藏夹", FAVORITES_CARD, group, NavIconKind.FAVORITES);
         JToggleButton generatorButton = createNavButton("代码生成包路径配置", GENERATOR_CONFIG_CARD, group, NavIconKind.PACKAGE);
         JToggleButton translationButton = createNavButton("翻译工具", TRANSLATION_CARD, group, NavIconKind.TRANSLATE);
+        JToggleButton configTransferButton = createNavButton("配置导入导出", CONFIG_TRANSFER_CARD, group, NavIconKind.TRANSFER);
         JToggleButton tutorialButton = createNavButton("插件使用教程", TUTORIAL_CARD, group, NavIconKind.HELP);
         favoritesButton.setSelected(true);
 
@@ -119,6 +132,8 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         nav.add(generatorButton, constraints);
         constraints.gridy++;
         nav.add(translationButton, constraints);
+        constraints.gridy++;
+        nav.add(configTransferButton, constraints);
         constraints.gridy++;
         nav.add(tutorialButton, constraints);
 
@@ -387,6 +402,71 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         return panel;
     }
 
+    private JPanel createConfigTransferPanel() {
+        JLabel titleLabel = createPageTitle("配置导入导出");
+
+        JButton exportButton = new JButton("导出配置");
+        exportButton.setToolTipText("导出代码收藏夹、包路径和翻译密钥配置。");
+        exportButton.addActionListener(event -> exportConfig());
+
+        JButton importButton = new JButton("导入配置");
+        importButton.setToolTipText("导入此前导出的加密配置文件。");
+        importButton.addActionListener(event -> importConfig());
+
+        configTransferSummaryLabel.setForeground(JBColor.GRAY);
+        updateConfigTransferSummary();
+        configTransferStatusLabel.setForeground(JBColor.GRAY);
+
+        JTextArea warningArea = new JTextArea("""
+                导出内容包含代码收藏夹、代码生成包路径、翻译环境和翻译平台密钥。
+                配置文件会使用你输入的密码加密；忘记密码后无法恢复。
+                请不要把导出的 .pdxconfig 文件提交到仓库或发送给不可信的人。
+                """);
+        warningArea.setEditable(false);
+        warningArea.setLineWrap(true);
+        warningArea.setWrapStyleWord(true);
+        warningArea.setBorder(JBUI.Borders.empty(8));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0));
+        buttonPanel.add(exportButton);
+        buttonPanel.add(importButton);
+
+        JPanel content = new JPanel(new GridBagLayout());
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = 0;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1.0;
+        constraints.insets = new Insets(0, 0, JBUI.scale(10), 0);
+        content.add(titleLabel, constraints);
+
+        constraints.gridy = 1;
+        constraints.insets = new Insets(0, 0, JBUI.scale(8), 0);
+        content.add(configTransferSummaryLabel, constraints);
+
+        constraints.gridy = 2;
+        content.add(buttonPanel, constraints);
+
+        constraints.gridy = 3;
+        constraints.insets = new Insets(JBUI.scale(10), 0, JBUI.scale(8), 0);
+        content.add(new JBScrollPane(warningArea), constraints);
+
+        constraints.gridy = 4;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        content.add(configTransferStatusLabel, constraints);
+
+        constraints.gridy = 5;
+        constraints.weighty = 1.0;
+        constraints.fill = GridBagConstraints.BOTH;
+        content.add(Box.createVerticalGlue(), constraints);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(JBUI.Borders.empty(6));
+        panel.add(content, BorderLayout.CENTER);
+        return panel;
+    }
+
     private JLabel createPageTitle(String text) {
         JLabel label = new JLabel(text);
         label.setFont(label.getFont().deriveFont(Font.BOLD, label.getFont().getSize() + 2f));
@@ -436,6 +516,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         }
         countLabel.setText(listModel.size() + " 个片段");
         updateTranslationProfileLabel();
+        updateConfigTransferSummary();
 
         if (selected != null) {
             for (int i = 0; i < listModel.size(); i++) {
@@ -447,6 +528,15 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         }
 
         updatePreview();
+    }
+
+    private void updateConfigTransferSummary() {
+        CodeFavoritesService service = CodeFavoritesService.getInstance(project);
+        int snippetCount = service.getSnippets().size();
+        int translationProfileCount = service.getTranslationProfiles().size();
+        configTransferSummaryLabel.setText("当前配置：代码片段 " + snippetCount
+                + " 个，翻译环境 " + translationProfileCount
+                + " 个，包路径 " + service.getGeneratorBasePackage());
     }
 
     private void updateTranslationProfileLabel() {
@@ -493,6 +583,80 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         if (selected != null) {
             CodeFavoritesService.getInstance(project).removeSnippet(selected.id);
         }
+    }
+
+    private void exportConfig() {
+        File targetFile = chooseExportFile();
+        if (targetFile == null) {
+            return;
+        }
+
+        ConfigPasswordDialog passwordDialog = new ConfigPasswordDialog(project, "导出配置密码", true);
+        if (!passwordDialog.showAndGet()) {
+            return;
+        }
+
+        try {
+            ConfigTransferSummary summary = ConfigTransferService.exportConfig(project, targetFile.toPath(), passwordDialog.getPassword());
+            configTransferStatusLabel.setText("导出完成：" + summary.displayText());
+            Messages.showInfoMessage(project, "配置已导出到：\n" + targetFile.getAbsolutePath(), "导出配置完成");
+        } catch (ConfigTransferException exception) {
+            Messages.showErrorDialog(project, exception.getMessage(), "导出配置失败");
+        }
+    }
+
+    private void importConfig() {
+        File sourceFile = chooseImportFile();
+        if (sourceFile == null) {
+            return;
+        }
+
+        ConfigPasswordDialog passwordDialog = new ConfigPasswordDialog(project, "导入配置密码", false);
+        if (!passwordDialog.showAndGet()) {
+            return;
+        }
+
+        try {
+            ConfigTransferSummary summary = ConfigTransferService.previewConfig(sourceFile.toPath(), passwordDialog.getPassword());
+            int choice = Messages.showYesNoDialog(
+                    project,
+                    "即将覆盖当前插件配置：\n" + summary.displayText() + "\n\n确认导入吗？",
+                    "确认导入配置",
+                    "导入",
+                    "取消",
+                    Messages.getWarningIcon()
+            );
+            if (choice != Messages.YES) {
+                return;
+            }
+            ConfigTransferService.importConfig(project, sourceFile.toPath(), passwordDialog.getPassword());
+            configTransferStatusLabel.setText("导入完成：" + summary.displayText());
+            Messages.showInfoMessage(project, "配置导入完成。", "导入配置完成");
+        } catch (ConfigTransferException exception) {
+            Messages.showErrorDialog(project, exception.getMessage(), "导入配置失败");
+        }
+    }
+
+    private File chooseExportFile() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("导出派大星助手配置");
+        chooser.setSelectedFile(new File("smart-code-pdx-config.pdxconfig"));
+        int result = chooser.showSaveDialog(this);
+        if (result != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        File file = chooser.getSelectedFile();
+        if (!file.getName().endsWith(".pdxconfig")) {
+            file = new File(file.getParentFile(), file.getName() + ".pdxconfig");
+        }
+        return file;
+    }
+
+    private File chooseImportFile() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("导入派大星助手配置");
+        int result = chooser.showOpenDialog(this);
+        return result == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile() : null;
     }
 
     private void translate() {
@@ -592,6 +756,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
         FAVORITES,
         PACKAGE,
         TRANSLATE,
+        TRANSFER,
         HELP
     }
 
@@ -629,6 +794,7 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
                     case FAVORITES -> paintBookmark(g, x, y, w, h);
                     case PACKAGE -> paintPackage(g, x, y, w, h);
                     case TRANSLATE -> paintTranslate(g, x, y, w, h);
+                    case TRANSFER -> paintTransfer(g, x, y, w, h);
                     case HELP -> paintHelp(g, x, y, w, h);
                 }
             } finally {
@@ -664,6 +830,16 @@ public class CodeFavoritesPanel extends JPanel implements Disposable {
             g.drawLine(x + w - JBUI.scale(3), midY + JBUI.scale(4), x + JBUI.scale(4), midY + JBUI.scale(4));
             g.drawLine(x + JBUI.scale(7), midY + JBUI.scale(1), x + JBUI.scale(4), midY + JBUI.scale(4));
             g.drawLine(x + JBUI.scale(7), midY + JBUI.scale(7), x + JBUI.scale(4), midY + JBUI.scale(4));
+        }
+
+        private void paintTransfer(Graphics2D g, int x, int y, int w, int h) {
+            int centerX = x + w / 2;
+            g.drawLine(centerX, y + JBUI.scale(3), centerX, y + h - JBUI.scale(4));
+            g.drawLine(centerX, y + JBUI.scale(3), centerX - JBUI.scale(4), y + JBUI.scale(7));
+            g.drawLine(centerX, y + JBUI.scale(3), centerX + JBUI.scale(4), y + JBUI.scale(7));
+            g.drawLine(centerX, y + h - JBUI.scale(4), centerX - JBUI.scale(4), y + h - JBUI.scale(8));
+            g.drawLine(centerX, y + h - JBUI.scale(4), centerX + JBUI.scale(4), y + h - JBUI.scale(8));
+            g.drawRoundRect(x + JBUI.scale(3), y + JBUI.scale(6), w - JBUI.scale(6), h - JBUI.scale(12), JBUI.scale(3), JBUI.scale(3));
         }
 
         private void paintHelp(Graphics2D g, int x, int y, int w, int h) {

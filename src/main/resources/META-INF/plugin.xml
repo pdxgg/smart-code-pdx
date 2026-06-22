@@ -19,8 +19,9 @@
     <change-notes>
         <![CDATA[
         <ul>
-            <li>初始发布：支持代码收藏夹、SQL 代码生成、变量命名、中英翻译和多环境翻译配置。</li>
-            <li>优化工具窗口为左侧小图标导航和多功能页面结构。</li>
+            <li>Added encrypted import and export for code favorites, generator package settings, and translation profiles.</li>
+            <li>Improved plugin icons and added a dedicated configuration transfer page.</li>
+            <li>支持加密导入导出代码收藏夹、代码生成包路径和翻译密钥配置。</li>
         </ul>
         ]]>
     </change-notes>

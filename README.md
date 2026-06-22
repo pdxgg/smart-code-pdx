@@ -2,7 +2,7 @@
 
 `smart-code-pdx` 是一个 IntelliJ IDEA 插件，插件 ID 为 `com.mtl.smartcodepdx`。
 
-它面向日常 Java 开发场景，提供代码片段收藏、基于建表 SQL 的 MyBatis Plus 风格代码生成、变量命名和中英翻译能力。
+它面向日常 Java 开发场景，提供代码片段收藏、基于建表 SQL 的 MyBatis Plus 风格代码生成、变量命名、中英翻译和配置迁移能力。
 
 ## 功能
 
@@ -13,6 +13,7 @@
 - 变量命名：右键 `派大星助手 -> 变量命名`，输入中文含义生成 lowerCamelCase 英文变量名，例如 `创建时间 -> createTime`。
 - 中英翻译：在工具窗口的 `翻译工具` 页面输入中文翻译成英文，输入英文翻译成中文。
 - 翻译多环境：支持配置多套腾讯翻译和有道翻译密钥，腾讯优先，失败或超时后自动切换有道。
+- 配置导入导出：通过 `配置导入导出` 页面加密导出或导入代码收藏夹、包路径和翻译密钥配置。
 - 插件教程：工具窗口左侧小图标导航提供 `插件使用教程` 页面。
 
 ## 工具窗口
@@ -22,6 +23,7 @@
 - `代码收藏夹`
 - `代码生成包路径配置`
 - `翻译工具`
+- `配置导入导出`
 - `插件使用教程`
 
 ## 使用教程截图：
@@ -91,6 +93,7 @@ build/distributions/
 
 ## 发布信息
 
+- 当前版本：`0.1.2`
 - 插件 ID：`com.mtl.smartcodepdx`
 - 插件商店展示名：`smart-code-pdx`
 - 工具窗口中文名：`派大星助手`
@@ -99,6 +102,8 @@ build/distributions/
 ## 安全说明
 
 翻译密钥配置会保存在当前项目的插件配置中。不要将 `.idea/codeFavorites.xml` 或其他本地配置文件提交到公开仓库。
+
+导出的 `.pdxconfig` 文件包含翻译平台密钥，虽然会使用你设置的密码加密，仍需要妥善保存。忘记导出密码后无法恢复配置内容。
 
 本仓库的 `.gitignore` 默认忽略 `.idea/`、`build/`、`.gradle/`、`.intellijPlatform/` 和 `gradle.properties`。
 
@@ -111,6 +116,7 @@ build/distributions/
 - `MyBatisPlusCodeGenerator`：MyBatis Plus 风格代码生成。
 - `VariableNameDialog`：变量命名弹窗。
 - `TranslationService`：腾讯/有道翻译调用与兜底。
+- `ConfigTransferService`：加密配置导入导出。
 
 ## License
 

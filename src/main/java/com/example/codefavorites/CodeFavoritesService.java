@@ -59,6 +59,35 @@ public final class CodeFavoritesService implements PersistentStateComponent<Code
         return Collections.unmodifiableList(state.snippets);
     }
 
+    public FavoritesState createExportSnapshot() {
+        ensureStateReady();
+        FavoritesState snapshot = new FavoritesState();
+        snapshot.generatorBasePackage = getGeneratorBasePackage();
+        snapshot.remoteTranslationEnabled = state.remoteTranslationEnabled;
+        snapshot.tencentSecretId = normalize(state.tencentSecretId);
+        snapshot.tencentSecretKey = normalize(state.tencentSecretKey);
+        snapshot.youdaoAppId = normalize(state.youdaoAppId);
+        snapshot.youdaoAppSecret = normalize(state.youdaoAppSecret);
+        snapshot.translationTimeoutMillis = getTranslationTimeoutMillis();
+        snapshot.activeTranslationProfileId = normalize(state.activeTranslationProfileId);
+
+        snapshot.snippets = new ArrayList<>();
+        for (FavoriteSnippet snippet : state.snippets) {
+            snapshot.snippets.add(copySnippet(snippet));
+        }
+
+        snapshot.translationProfiles = new ArrayList<>();
+        for (TranslationProfile profile : state.translationProfiles) {
+            snapshot.translationProfiles.add(profile.copy());
+        }
+        return snapshot;
+    }
+
+    public void importSnapshot(FavoritesState importedState) {
+        loadState(importedState == null ? new FavoritesState() : importedState);
+        notifyChanged();
+    }
+
     public void addSnippet(FavoriteSnippet snippet) {
         state.snippets.add(0, snippet);
         notifyChanged();
@@ -266,6 +295,30 @@ public final class CodeFavoritesService implements PersistentStateComponent<Code
         if (state.activeTranslationProfileId == null || state.activeTranslationProfileId.isBlank()) {
             state.activeTranslationProfileId = state.translationProfiles.get(0).id;
         }
+    }
+
+    private void ensureStateReady() {
+        if (state.snippets == null) {
+            state.snippets = new ArrayList<>();
+        }
+        if (state.translationProfiles == null) {
+            state.translationProfiles = new ArrayList<>();
+        }
+        ensureDefaultTranslationProfile();
+    }
+
+    private FavoriteSnippet copySnippet(FavoriteSnippet snippet) {
+        if (snippet == null) {
+            return new FavoriteSnippet();
+        }
+        return new FavoriteSnippet(
+                normalize(snippet.id),
+                snippet.text == null ? "" : snippet.text,
+                normalize(snippet.filePath),
+                snippet.startLine,
+                snippet.endLine,
+                snippet.createdAtEpochMillis
+        );
     }
 
     private String normalize(String value) {

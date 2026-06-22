@@ -10,7 +10,8 @@ public final class CodeFavoritesTexts {
             3. 右侧“中英翻译”可输入中文翻译英文，输入英文翻译中文。
             4. 选中完整建表 SQL，右键“代码生成”可生成单个代码文件。
             5. “生成全部到收藏夹”可把 Entity、Controller、Service、Mapper 等代码置顶到收藏夹。
-            6. 右侧窗口左侧小图标导航可切换代码收藏夹、代码生成包路径配置、翻译工具、插件使用教程。
+            6. “配置导入导出”可加密导出或导入收藏夹、包路径和翻译密钥配置。
+            7. 右侧窗口左侧小图标导航可切换代码收藏夹、代码生成包路径配置、翻译工具、配置导入导出、插件使用教程。
             """;
     public static final String USAGE_TUTORIAL_HTML = """
             <html><b>派大星助手</b><br>
@@ -19,7 +20,8 @@ public final class CodeFavoritesTexts {
             3. 右侧“中英翻译”支持中文转英文、英文转中文。<br>
             4. 选中完整建表 SQL，右键“代码生成”生成代码。<br>
             5. “生成全部到收藏夹”会置顶 Entity、Controller、Service、Mapper 等代码。<br>
-            6. 右侧窗口左侧小图标导航可切换收藏夹、包路径配置、翻译工具和教程。</html>
+            6. “配置导入导出”可加密迁移收藏夹、包路径和翻译密钥配置。<br>
+            7. 右侧窗口左侧小图标导航可切换收藏夹、包路径配置、翻译工具、配置迁移和教程。</html>
             """;
 
     private CodeFavoritesTexts() {
